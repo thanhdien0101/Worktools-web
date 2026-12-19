@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b5e">
+<title>WorkTools · Theo dõi văn bản</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172536;background:#f3f6f9;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+header{background:#173b5e;color:#fff;padding:22px 18px 25px}
+.wrap{max-width:900px;margin:auto}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+h1{font-size:clamp(23px,5vw,32px);margin:7px 0 5px}
+.sub{font-size:14px;opacity:.88}
+main{max-width:900px;margin:auto;padding:16px 14px 44px}
+.progress{background:#fff;border:1px solid #e0e7ee;border-radius:16px;padding:16px;margin-top:-5px;box-shadow:0 5px 18px #1836500b}
+.progressline{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:14px;font-weight:650}
+.track{height:9px;background:#e8edf2;border-radius:99px;overflow:hidden;margin:11px 0 7px}
+.fill{height:100%;width:0;background:#258365;border-radius:99px;transition:width .2s}
+.small{font-size:12px;color:#667789}
+.toolbar{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin:16px 0}
+input[type=search]{min-width:0;width:100%;border:1px solid #d5dee7;border-radius:11px;padding:11px 12px;font:inherit;background:#fff}
+button,.filelabel{border:1px solid #d5dee7;border-radius:11px;background:#fff;color:#20364b;padding:10px 12px;font:600 13px system-ui;cursor:pointer}
+button.primary{background:#173b5e;color:#fff;border-color:#173b5e}
+button:active,.filelabel:active{transform:scale(.98)}
+.filters{display:flex;gap:7px;overflow:auto;padding-bottom:5px;margin-bottom:14px}
+.filters button{white-space:nowrap;padding:8px 12px}
+.filters button.active{background:#e5eef6;border-color:#9fb6ca;color:#173b5e}
+.group{margin:18px 0}
+.grouphead{display:flex;justify-content:space-between;align-items:center;margin:0 2px 9px}
+.grouphead h2{font-size:16px;margin:0}
+.count{font-size:12px;color:#697a89}
+.item{display:flex;gap:11px;align-items:flex-start;background:#fff;border:1px solid #e1e7ed;border-radius:13px;padding:13px 12px;margin:8px 0}
+.item.done{background:#f7faf8}
+.item input{width:21px;height:21px;flex:none;margin:2px 0 0;accent-color:#258365}
+.itembody{min-width:0;flex:1}
+.itemtitle{font-size:14px;line-height:1.5;font-weight:650}
+.item.done .itemtitle{color:#65766c;text-decoration:line-through}
+.desc{font-size:12px;line-height:1.45;color:#657587;margin-top:4px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:5px;vertical-align:1px;background:#eef2f6;color:#536577}
+.tag.w{background:#fff3db;color:#80550c}.tag.h{background:#f0eafd;color:#674a98}
+.empty{text-align:center;padding:28px 10px;color:#6c7b89;background:#fff;border-radius:13px}
+.tools{background:#fff;border:1px solid #e0e7ee;border-radius:15px;padding:15px;margin-top:20px}
+.tools h2{font-size:15px;margin:0 0 7px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.filelabel{display:inline-flex;align-items:center}
+input[type=file]{display:none}
+.note{font-size:12px;color:#657587;line-height:1.55;margin:10px 0 0}
+footer{text-align:center;color:#7a8997;font-size:11px;padding:18px}
+@media(max-width:560px){.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.toolbar button{width:100%}main{padding-left:11px;padding-right:11px}.item{padding:12px 10px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">WorkTools · Công cụ 01</div><h1>Theo dõi văn bản cần bổ sung</h1><div class="sub">Danh sách cá nhân · 20 mục · Lưu trạng thái trên thiết bị đang sử dụng</div></div></header>
+<main>
+<section class="progress" aria-live="polite">
+ <div class="progressline"><span>Tiến độ thu thập</span><span id="progressText">0 / 20 · 0%</span></div>
+ <div class="track"><div class="fill" id="progressFill"></div></div>
+ <div class="small" id="remaining">Còn 20 văn bản chưa đánh dấu hoàn tất</div>
+</section>
+<div class="toolbar">
+ <input id="search" type="search" placeholder="Tìm số hiệu hoặc tên văn bản…" aria-label="Tìm văn bản">
+ <button id="showAll" class="primary" type="button">Tất cả</button>
+ <button id="showPending" type="button">Chưa tải</button>
+</div>
+<div class="filters" aria-label="Lọc nhóm">
+ <button class="active" data-group="all" type="button">Tất cả nhóm</button>
+ <button data-group="A" type="button">A · Ưu tiên trước</button>
+ <button data-group="B" type="button">B · Bổ sung sau</button>
+</div>
+<div id="list"></div>
+<section class="tools">
+ <h2>Sao lưu và khôi phục</h2>
+ <div class="small">Trạng thái được lưu trong trình duyệt trên thiết bị này. Muốn chuyển sang máy khác, hãy xuất tệp sao lưu rồi nhập tệp đó trên máy mới.</div>
+ <div class="actions">
+  <button class="primary" id="export" type="button">Xuất bản sao lưu</button>
+  <label class="filelabel" for="importFile">Nhập bản sao lưu</label><input id="importFile" type="file" accept="application/json,.json">
+ </div>
+ <p class="note">Lưu ý: đánh dấu đã tải chỉ phản ánh tiến độ cá nhân, không xác nhận văn bản còn hiệu lực hoặc đã được kiểm chứng pháp lý. Hãy sao lưu định kỳ; dữ liệu trình duyệt có thể mất khi xóa dữ liệu trang web hoặc đổi trình duyệt.</p>
+ <p class="note" id="saveStatus" aria-live="polite">Dữ liệu được lưu tự động khi anh thay đổi trạng thái.</p>
+</section>
+</main>
+<footer>WorkTools · Danh sách nguồn ngày 19/12/2026</footer>
+<script>
+const items = [
+["A1","Thông tư 133/2016/TT-BTC và văn bản sửa đổi, bổ sung (nếu có)","Chế độ kế toán doanh nghiệp nhỏ và vừa.","H"],
+["A2","Thông tư 65/2015/TT-BTC","Ban hành VSA 2400, VSA 2410.","H"],
+["A3","Thông tư 66, 67, 68, 69, 70/2015/TT-BTC","Chuẩn mực dịch vụ đảm bảo/liên quan, quyết toán dự án, đạo đức nghề nghiệp.","H"],
+["A4","Nghị định 84/2016/NĐ-CP và Nghị định 134/2020/NĐ-CP (hoặc VBHN 17/VBHN-BTC năm 2023)","Tiêu chuẩn KTV hành nghề/tổ chức kiểm toán được chấp thuận.","W"],
+["A5","Nghị định 41/2018/NĐ-CP và Nghị định 132/2026/NĐ-CP","Xử phạt vi phạm hành chính trong kế toán, kiểm toán độc lập.","W"],
+["A6","Luật 33/2026/QH16","Sửa đổi các luật về thuế TNDN, TNCN, thuế sử dụng đất phi nông nghiệp.","W"],
+["A7","Luật 09/2026/QH16","Sửa đổi các luật về thuế TNCN, GTGT, TNDN, TTĐB.","W"],
+["A8","Luật 67/2025/QH15 và VBHN mới nhất Luật Thuế TNDN","Văn bản luật thuế thu nhập doanh nghiệp.","W"],
+["A9","Nghị định 320/2025/NĐ-CP và VBHN 19/VBHN-BTC năm 2026","Hướng dẫn Luật Thuế TNDN.","W"],
+["A10","Thông tư 20/2026/TT-BTC","Hướng dẫn Luật Thuế TNDN và Nghị định 320.","W"],
+["A11","Luật 48/2024/QH15, Nghị định 181/2025/NĐ-CP, Thông tư 69/2025/TT-BTC","Thuế GTGT.","W"],
+["A12","Luật 109/2025/QH15, Nghị định 253/2026/NĐ-CP, Thông tư 87/2026/TT-BTC","Thuế TNCN.","W"],
+["A13","Nghị định 252/2026/NĐ-CP","Hướng dẫn Luật Quản lý thuế 108/2025.","W"],
+["A14","Nghị định 123/2020/NĐ-CP, Nghị định 70/2025/NĐ-CP, Thông tư 32/2025/TT-BTC","Hóa đơn, chứng từ.","W"],
+["B1","Nghị định 05/2019/NĐ-CP, Thông tư 08/2021/TT-BTC, Thông tư 66/2020/TT-BTC, Thông tư 98/2026/TT-BTC","Kiểm toán nội bộ.","H"],
+["B2","Thông tư 99/2018/TT-BTC và văn bản HCSN liên quan Thông tư 24/2024/TT-BTC","Báo cáo tài chính tổng hợp HCSN.","H"],
+["B3","Luật 97/2015/QH13","Hồ sơ Vòng 4 có dẫn Luật 62/2026; cần xác định đúng tên và quan hệ văn bản.","H"],
+["B4","Nghị định 333/2026/NĐ-CP","Theo dữ liệu ghi nhận trong hồ sơ Vòng 4.","H"],
+["B5","Luật 134/2025, Nghị định 142/2026, Luật 148/2025, Nghị định 224/2026","AI/chuyển đổi số.","H"],
+["B6","Thông tư 132/2018/TT-BTC, Nghị định 130/2018/NĐ-CP, Nghị định 48/2024/NĐ-CP","Văn bản lịch sử, đã bị thay thế; giữ để tra cứu.","H"]
+];
+const KEY="worktools_vanban_state_v1";
+let state=load();
+let group="all", mode="all";
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(state));document.getElementById("saveStatus").textContent="Đã lưu tự động trên thiết bị này."}
+function doneCount(){return items.filter(x=>state[x[0]]===true).length}
+function render(){
+ const done=doneCount(), pct=Math.round(done/items.length*100);
+ document.getElementById("progressText").textContent=done+" / "+items.length+" · "+pct+"%";
+ document.getElementById("progressFill").style.width=pct+"%";
+ document.getElementById("remaining").textContent=done===items.length?"Đã đánh dấu hoàn tất toàn bộ danh sách.":"Còn "+(items.length-done)+" văn bản chưa đánh dấu hoàn tất";
+ const q=document.getElementById("search").value.trim().toLocaleLowerCase("vi");
+ const filtered=items.filter(x=>(group==="all"||x[0][0]===group)&&(mode==="all"||state[x[0]]!==true)&&[x[0],x[1],x[2]].join(" ").toLocaleLowerCase("vi").includes(q));
+ const root=document.getElementById("list");root.innerHTML="";
+ for(const g of ["A","B"]){
+  const rows=filtered.filter(x=>x[0][0]===g);if(!rows.length)continue;
+  const section=document.createElement("section");section.className="group";
+  const head=document.createElement("div");head.className="grouphead";
+  const h=document.createElement("h2");h.textContent=g==="A"?"A · Nhóm cần bổ sung trước":"B · Nhóm bổ sung sau";
+  const c=document.createElement("span");c.className="count";c.textContent=rows.filter(x=>state[x[0]]).length+" / "+rows.length+" đã xong";head.append(h,c);section.append(head);
+  for(const x of rows){
+   const card=document.createElement("label");card.className="item"+(state[x[0]]?" done":"");
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=state[x[0]]===true;cb.setAttribute("aria-label","Đánh dấu "+x[0]+" đã tải");
+   cb.addEventListener("change",()=>{state[x[0]]=cb.checked;persist();render()});
+   const body=document.createElement("div");body.className="itembody";
+   const title=document.createElement("div");title.className="itemtitle";title.textContent=x[0]+". "+x[1];
+   const tag=document.createElement("span");tag.className="tag "+x[3].toLowerCase();tag.textContent=x[3];title.append(tag);
+   const desc=document.createElement("div");desc.className="desc";desc.textContent=x[2];
+   body.append(title,desc);card.append(cb,body);section.append(card);
+  }
+  root.append(section);
+ }
+ if(!filtered.length){const e=document.createElement("div");e.className="empty";e.textContent="Không tìm thấy văn bản phù hợp.";root.append(e)}
+}
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("showAll").addEventListener("click",()=>{mode="all";document.getElementById("showAll").classList.add("primary");document.getElementById("showPending").classList.remove("primary");render()});
+document.getElementById("showPending").addEventListener("click",()=>{mode="pending";document.getElementById("showPending").classList.add("primary");document.getElementById("showAll").classList.remove("primary");render()});
+document.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",()=>{group=b.dataset.group;document.querySelectorAll("[data-group]").forEach(x=>x.classList.toggle("active",x===b));render()}));
+document.getElementById("export").addEventListener("click",()=>{
+ const payload={app:"WorkTools-TheoDoiVanBan",version:1,exportedAt:new Date().toISOString(),completed:state};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="WorkTools_sao_luu_van_ban.json";a.click();URL.revokeObjectURL(url);
+ document.getElementById("saveStatus").textContent="Đã tạo tệp sao lưu. Hãy giữ tệp ở nơi an toàn.";
+});
+document.getElementById("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());const incoming=data.completed;if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))throw Error("invalid");
+  const next={};for(const x of items)if(incoming[x[0]]===true)next[x[0]]=true;
+  if(!confirm("Nhập bản sao lưu và thay thế trạng thái hiện tại?"))return;
+  state=next;persist();render();document.getElementById("saveStatus").textContent="Đã khôi phục trạng thái từ bản sao lưu.";
+ }catch{alert("Tệp sao lưu không đúng định dạng WorkTools.");}
+ finally{e.target.value=""}
+});
+render();
+</script>
+</body>
+</html>
