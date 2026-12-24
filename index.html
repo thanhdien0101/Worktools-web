@@ -40,7 +40,9 @@ button:active,.filelabel:active{transform:scale(.98)}
 .item.done .itemtitle{color:#65766c;text-decoration:line-through}
 .desc{font-size:12px;line-height:1.45;color:#657587;margin-top:4px}
 .tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:5px;vertical-align:1px;background:#eef2f6;color:#536577}
-.tag.w{background:#fff3db;color:#80550c}.tag.h{background:#f0eafd;color:#674a98}
+.tag.have{background:#def1e7;color:#1d6a50}.tag.watch{background:#fff3db;color:#80550c}
+.warn{color:#80550c;font-weight:600}
+.dot{width:21px;height:21px;flex:none;margin:2px 0 0;text-align:center;line-height:21px;color:#1d6a50;font-weight:700}
 .empty{text-align:center;padding:28px 10px;color:#6c7b89;background:#fff;border-radius:13px}
 .tools{background:#fff;border:1px solid #e0e7ee;border-radius:15px;padding:15px;margin-top:20px}
 .tools h2{font-size:15px;margin:0 0 7px}
@@ -53,12 +55,12 @@ footer{text-align:center;color:#7a8997;font-size:11px;padding:18px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="eyebrow">WorkTools · Công cụ 01</div><h1>Theo dõi văn bản cần bổ sung</h1><div class="sub">Danh sách cá nhân · 20 mục · Lưu trạng thái trên thiết bị đang sử dụng</div></div></header>
+<header><div class="wrap"><div class="eyebrow">WorkTools · Công cụ 01</div><h1>Theo dõi văn bản cần bổ sung</h1><div class="sub">Cập nhật 24/12/2026 · Còn <span id="needTotal"></span> văn bản cần tìm</div></div></header>
 <main>
 <section class="progress" aria-live="polite">
- <div class="progressline"><span>Tiến độ thu thập</span><span id="progressText">0 / 20 · 0%</span></div>
+ <div class="progressline"><span>Tiến độ thu thập</span><span id="progressText"></span></div>
  <div class="track"><div class="fill" id="progressFill"></div></div>
- <div class="small" id="remaining">Còn 20 văn bản chưa đánh dấu hoàn tất</div>
+ <div class="small" id="remaining"></div>
 </section>
 <div class="toolbar">
  <input id="search" type="search" placeholder="Tìm số hiệu hoặc tên văn bản…" aria-label="Tìm văn bản">
@@ -66,9 +68,12 @@ footer{text-align:center;color:#7a8997;font-size:11px;padding:18px}
  <button id="showPending" type="button">Chưa tải</button>
 </div>
 <div class="filters" aria-label="Lọc nhóm">
- <button class="active" data-group="all" type="button">Tất cả nhóm</button>
- <button data-group="A" type="button">A · Ưu tiên trước</button>
- <button data-group="B" type="button">B · Bổ sung sau</button>
+ <button class="active" data-group="need" type="button">Cần tìm</button>
+ <button data-group="1" type="button">Ưu tiên 1</button>
+ <button data-group="2" type="button">Ưu tiên 2</button>
+ <button data-group="3" type="button">Ưu tiên 3</button>
+ <button data-group="have" type="button">Đã có trong kho</button>
+ <button data-group="watch" type="button">Theo dõi</button>
 </div>
 <div id="list"></div>
 <section class="tools">
@@ -82,59 +87,182 @@ footer{text-align:center;color:#7a8997;font-size:11px;padding:18px}
  <p class="note" id="saveStatus" aria-live="polite">Dữ liệu được lưu tự động khi anh thay đổi trạng thái.</p>
 </section>
 </main>
-<footer>WorkTools · Danh sách nguồn ngày 19/12/2026</footer>
+<footer>WorkTools · Danh sách nguồn ngày 24/12/2026</footer>
 <script>
+// [mã, số hiệu, nội dung, ưu tiên, trạng thái (need | have | watch), lĩnh vực, lưu ý, ngày ban hành, mã trong danh sách 19/12/2026]
 const items = [
-["A1","Thông tư 133/2016/TT-BTC và văn bản sửa đổi, bổ sung (nếu có)","Chế độ kế toán doanh nghiệp nhỏ và vừa.","H"],
-["A2","Thông tư 65/2015/TT-BTC","Ban hành VSA 2400, VSA 2410.","H"],
-["A3","Thông tư 66, 67, 68, 69, 70/2015/TT-BTC","Chuẩn mực dịch vụ đảm bảo/liên quan, quyết toán dự án, đạo đức nghề nghiệp.","H"],
-["A4","Nghị định 84/2016/NĐ-CP và Nghị định 134/2020/NĐ-CP (hoặc VBHN 17/VBHN-BTC năm 2023)","Tiêu chuẩn KTV hành nghề/tổ chức kiểm toán được chấp thuận.","W"],
-["A5","Nghị định 41/2018/NĐ-CP và Nghị định 132/2026/NĐ-CP","Xử phạt vi phạm hành chính trong kế toán, kiểm toán độc lập.","W"],
-["A6","Luật 33/2026/QH16","Sửa đổi các luật về thuế TNDN, TNCN, thuế sử dụng đất phi nông nghiệp.","W"],
-["A7","Luật 09/2026/QH16","Sửa đổi các luật về thuế TNCN, GTGT, TNDN, TTĐB.","W"],
-["A8","Luật 67/2025/QH15 và VBHN mới nhất Luật Thuế TNDN","Văn bản luật thuế thu nhập doanh nghiệp.","W"],
-["A9","Nghị định 320/2025/NĐ-CP và VBHN 19/VBHN-BTC năm 2026","Hướng dẫn Luật Thuế TNDN.","W"],
-["A10","Thông tư 20/2026/TT-BTC","Hướng dẫn Luật Thuế TNDN và Nghị định 320.","W"],
-["A11","Luật 48/2024/QH15, Nghị định 181/2025/NĐ-CP, Thông tư 69/2025/TT-BTC","Thuế GTGT.","W"],
-["A12","Luật 109/2025/QH15, Nghị định 253/2026/NĐ-CP, Thông tư 87/2026/TT-BTC","Thuế TNCN.","W"],
-["A13","Nghị định 252/2026/NĐ-CP","Hướng dẫn Luật Quản lý thuế 108/2025.","W"],
-["A14","Nghị định 123/2020/NĐ-CP, Nghị định 70/2025/NĐ-CP, Thông tư 32/2025/TT-BTC","Hóa đơn, chứng từ.","W"],
-["B1","Nghị định 05/2019/NĐ-CP, Thông tư 08/2021/TT-BTC, Thông tư 66/2020/TT-BTC, Thông tư 98/2026/TT-BTC","Kiểm toán nội bộ.","H"],
-["B2","Thông tư 99/2018/TT-BTC và văn bản HCSN liên quan Thông tư 24/2024/TT-BTC","Báo cáo tài chính tổng hợp HCSN.","H"],
-["B3","Luật 97/2015/QH13","Hồ sơ Vòng 4 có dẫn Luật 62/2026; cần xác định đúng tên và quan hệ văn bản.","H"],
-["B4","Nghị định 333/2026/NĐ-CP","Theo dữ liệu ghi nhận trong hồ sơ Vòng 4.","H"],
-["B5","Luật 134/2025, Nghị định 142/2026, Luật 148/2025, Nghị định 224/2026","AI/chuyển đổi số.","H"],
-["B6","Thông tư 132/2018/TT-BTC, Nghị định 130/2018/NĐ-CP, Nghị định 48/2024/NĐ-CP","Văn bản lịch sử, đã bị thay thế; giữ để tra cứu.","H"]
+["C-001", "TT 133/2016/TT-BTC", "Chế độ kế toán DN nhỏ và vừa", 1, "need", "Kế toán DN", "", "26/08/2016", ["A1"]],
+["C-002", "TT 46/2025/TT-BTC", "Sửa/bãi bỏ 6 TT kế toán, kiểm toán: bãi bỏ TT 70/2019; sửa TT 99/2018, 24/2024, 133/2016, 292/2016, 150/2012", 1, "need", "Kế toán; hành nghề", "", "", ["A1"]],
+["C-003", "TT 65/2015/TT-BTC (thân TT)", "Thông tư ban hành VSA 2400, 2410", 1, "have", "Chuẩn mực kiểm toán", "", "", ["A2"]],
+["C-004", "TT 66/2015/TT-BTC", "Chuẩn mực dịch vụ đảm bảo/liên quan", 1, "have", "Chuẩn mực kiểm toán; đạo đức", "", "", ["A3"]],
+["C-005", "TT 67/2015/TT-BTC", "Chuẩn mực kiểm toán báo cáo quyết toán dự án hoàn thành", 1, "have", "Chuẩn mực kiểm toán; đạo đức", "", "", ["A3"]],
+["C-006", "TT 68/2015/TT-BTC", "Chuẩn mực dịch vụ liên quan", 1, "have", "Chuẩn mực kiểm toán; đạo đức", "", "", ["A3"]],
+["C-007", "TT 69/2015/TT-BTC", "Chuẩn mực dịch vụ liên quan", 1, "have", "Chuẩn mực kiểm toán; đạo đức", "", "", ["A3"]],
+["C-008", "TT 70/2015/TT-BTC", "Chuẩn mực đạo đức nghề nghiệp kế toán, kiểm toán", 1, "need", "Chuẩn mực kiểm toán; đạo đức", "", "08/05/2015", ["A3"]],
+["C-009", "NĐ 84/2016/NĐ-CP", "Tiêu chuẩn KTV hành nghề, tổ chức kiểm toán được chấp thuận kiểm toán đơn vị có lợi ích công chúng", 1, "need", "Kiểm toán độc lập", "", "", ["A4"]],
+["C-010", "NĐ 134/2020/NĐ-CP", "Sửa NĐ 84/2016", 1, "need", "Kiểm toán độc lập", "", "", ["A4"]],
+["C-011", "17/VBHN-BTC (2023)", "VBHN NĐ 84/2016", 2, "need", "Kiểm toán độc lập", "", "2023", ["A4"]],
+["C-012", "NĐ 41/2018/NĐ-CP", "Xử phạt VPHC kế toán, kiểm toán độc lập", 1, "need", "Xử phạt", "", "12/03/2018", ["A5"]],
+["C-013", "NĐ 132/2026/NĐ-CP", "Sửa NĐ 41/2018", 1, "need", "Xử phạt", "", "06/04/2026", ["A5"]],
+["C-014", "Luật 33/2026/QH16", "Sửa Luật Thuế TNDN, TNCN, thuế SDĐ phi nông nghiệp", 1, "have", "Thuế", "", "", ["A6"]],
+["C-015", "Luật 09/2026/QH16", "Sửa Luật Thuế TNCN, GTGT, TNDN, TTĐB", 1, "have", "Thuế", "", "", ["A7"]],
+["C-016", "Luật 67/2025/QH15", "Luật Thuế TNDN", 1, "have", "Thuế", "", "", ["A8"]],
+["C-017", "VBHN Luật Thuế TNDN (mới nhất)", "Văn bản hợp nhất Luật Thuế TNDN", 2, "have", "Thuế", "", "", ["A8"]],
+["C-018", "NĐ 320/2025/NĐ-CP", "Hướng dẫn Luật Thuế TNDN", 1, "have", "Thuế", "", "15/12/2025", ["A9"]],
+["C-019", "19/VBHN-BTC (2026)", "VBHN NĐ 320/2025", 3, "watch", "Thuế", "Không cần tìm: đã có bản hợp nhất mới hơn.", "2026", ["A9"]],
+["C-020", "TT 20/2026/TT-BTC", "Hướng dẫn Luật Thuế TNDN và NĐ 320", 1, "have", "Thuế", "", "", ["A10"]],
+["C-021", "Luật 48/2024/QH15", "Luật Thuế GTGT", 1, "have", "Thuế", "", "", ["A11"]],
+["C-022", "NĐ 181/2025/NĐ-CP", "Hướng dẫn Luật Thuế GTGT", 1, "have", "Thuế", "", "", ["A11"]],
+["C-023", "TT 69/2025/TT-BTC", "Hướng dẫn thuế GTGT", 1, "have", "Thuế", "", "", ["A11"]],
+["C-024", "Luật 109/2025/QH15", "Luật Thuế TNCN", 1, "have", "Thuế", "", "", ["A12"]],
+["C-025", "NĐ 253/2026/NĐ-CP", "Hướng dẫn Luật Thuế TNCN", 1, "have", "Thuế", "", "", ["A12"]],
+["C-026", "TT 87/2026/TT-BTC", "Hướng dẫn thuế TNCN", 1, "have", "Thuế", "", "", ["A12"]],
+["C-027", "NĐ 252/2026/NĐ-CP", "Hướng dẫn Luật Quản lý thuế 108/2025", 1, "need", "Thuế", "", "30/06/2026", ["A13"]],
+["C-028", "NĐ 123/2020/NĐ-CP", "Hóa đơn, chứng từ", 1, "have", "Hóa đơn", "Đã hết hiệu lực, giữ để tra cứu.", "", ["A14"]],
+["C-029", "NĐ 70/2025/NĐ-CP", "Sửa NĐ 123/2020", 1, "have", "Hóa đơn", "Đã hết hiệu lực, giữ để tra cứu.", "", ["A14"]],
+["C-030", "TT 32/2025/TT-BTC", "Hướng dẫn hóa đơn, chứng từ", 1, "have", "Hóa đơn", "Đã hết hiệu lực, giữ để tra cứu.", "", ["A14"]],
+["C-031", "NĐ 05/2019/NĐ-CP", "Kiểm toán nội bộ", 2, "have", "Kiểm toán nội bộ", "", "", ["B1"]],
+["C-032", "TT 08/2021/TT-BTC", "Kiểm toán nội bộ", 2, "have", "Kiểm toán nội bộ", "", "", ["B1"]],
+["C-033", "TT 66/2020/TT-BTC", "Kiểm toán nội bộ", 2, "have", "Kiểm toán nội bộ", "", "", ["B1"]],
+["C-034", "TT 98/2026/TT-BTC", "Quy chế mẫu về kiểm toán nội bộ áp dụng cho cơ quan nhà nước, đơn vị sự nghiệp công lập", 2, "need", "Kiểm toán nội bộ", "", "10/07/2026", ["B1"]],
+["C-035", "TT 99/2018/TT-BTC", "BCTC tổng hợp của đơn vị kế toán nhà nước là đơn vị cấp 1", 2, "need", "HCSN", "", "", ["B2"]],
+["C-036", "Luật 97/2015/QH13", "Luật Phí và lệ phí (Luật 62/2026 sửa Phụ lục 01)", 2, "need", "Thuế/Phí", "", "25/11/2015", ["B3"]],
+["C-037", "NĐ 333/2026/NĐ-CP", "Dữ liệu", 3, "need", "Dữ liệu", "", "", ["B4"]],
+["C-038", "Luật 134/2025/QH15", "AI/chuyển đổi số", 3, "need", "AI, chuyển đổi số", "", "", ["B5"]],
+["C-039", "NĐ 142/2026/NĐ-CP", "AI/chuyển đổi số", 3, "need", "AI, chuyển đổi số", "", "", ["B5"]],
+["C-040", "Luật 148/2025/QH15", "Luật Chuyển đổi số", 3, "need", "AI, chuyển đổi số", "", "", ["B5"]],
+["C-041", "NĐ 224/2026/NĐ-CP", "AI/chuyển đổi số", 3, "need", "AI, chuyển đổi số", "", "", ["B5"]],
+["C-042", "TT 132/2018/TT-BTC", "Chế độ kế toán DN siêu nhỏ", 3, "need", "Lịch sử", "", "", ["B6"]],
+["C-043", "NĐ 130/2018/NĐ-CP", "Chữ ký số — lịch sử", 3, "need", "Lịch sử", "", "", ["B6"]],
+["C-044", "NĐ 48/2024/NĐ-CP", "Lịch sử (theo NĐ 23/2025)", 3, "need", "Lịch sử", "", "", ["B6"]],
+["C-045", "TT 70/2019/TT-BTC", "Kế toán NSNN, tài chính xã — bãi bỏ bởi TT 46/2025 từ 01/07/2025", 3, "need", "Lịch sử", "", "", ["B6"]],
+["C-046", "Luật 68/2025/QH15", "Quản lý và đầu tư vốn nhà nước tại DN", 2, "need", "DNNN", "", "", []],
+["C-047", "NĐ 366/2025/NĐ-CP", "Quản lý và đầu tư vốn nhà nước tại DN", 2, "need", "DNNN", "", "31/12/2025", []],
+["C-048", "NĐ 365/2025/NĐ-CP", "Giám sát, kiểm tra, đánh giá, xếp loại, báo cáo, công khai thông tin trong quản lý, đầu tư vốn nhà nước tại DN", 2, "need", "DNNN", "", "", []],
+["C-049", "NĐ 57/2026/NĐ-CP", "Cơ cấu lại vốn nhà nước tại DN (gồm cổ phần hóa)", 2, "need", "DNNN", "", "", []],
+["C-050", "NQ 253/NQ-CP (2025)", "5 NĐ DNNN cũ tiếp tục hiệu lực từ 01/08/2025 đến khi có văn bản thay thế", 3, "need", "DNNN", "", "26/08/2025", []],
+["C-051", "NĐ 87/2015/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-052", "NĐ 91/2015/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-053", "NĐ 10/2019/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-054", "NĐ 126/2017/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-055", "NĐ 140/2020/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-056", "NĐ 23/2022/NĐ-CP", "Nghị định DNNN cũ — tra cứu hồ sơ năm trước", 3, "need", "DNNN", "", "", []],
+["C-057", "TT 200/2015/TT-BTC", "Giám sát đầu tư vốn, giám sát tài chính DNNN", 2, "need", "DNNN", "", "", []],
+["C-058", "NĐ 44/2025/NĐ-CP", "Lao động, tiền lương, thù lao, tiền thưởng trong DNNN", 2, "need", "DNNN", "", "", []],
+["C-059", "QĐ 2136/QĐ-TTg (2025)", "Kế hoạch triển khai Luật 68/2025", 3, "need", "DNNN", "", "2025", []],
+["C-060", "TT 45/2013/TT-BTC", "Quản lý, sử dụng, trích khấu hao TSCĐ", 1, "have", "Tài chính DN", "Hiệu lực được kéo dài không quá 31/12/2026.", "", []],
+["C-061", "TT 147/2016/TT-BTC", "Sửa TT 45/2013", 1, "have", "Tài chính DN", "", "", []],
+["C-062", "TT 28/2017/TT-BTC", "Sửa TT 45/2013", 1, "have", "Tài chính DN", "", "", []],
+["C-063", "TT 30/2025/TT-BTC", "Sửa TT 45/2013", 1, "need", "Tài chính DN", "", "30/05/2025", []],
+["C-064", "12/VBHN-BTC (2025)", "VBHN TT 45/2013", 2, "need", "Tài chính DN", "", "2025", []],
+["C-065", "TT 48/2019/TT-BTC", "Trích lập, xử lý các khoản dự phòng", 1, "need", "Tài chính DN", "Hiệu lực được kéo dài không quá 31/12/2026.", "08/08/2019", []],
+["C-066", "TT 24/2022/TT-BTC", "Sửa TT 48/2019", 1, "need", "Tài chính DN", "", "07/04/2022", []],
+["C-067", "QĐ 1760/QĐ-BTC", "Công bố TT 45/2013, TT 48/2019 tiếp tục có hiệu lực", 1, "need", "Tài chính DN", "Hiệu lực được kéo dài không quá 31/12/2026.", "01/07/2026", []],
+["C-068", "Dự thảo TT thay TT 45/2013", "Chế độ quản lý, sử dụng, trích khấu hao TSCĐ tại DN (dự thảo 12/2026)", 1, "watch", "Tài chính DN", "Dự thảo, chưa ban hành.", "", []],
+["C-069", "Dự thảo TT thay TT 48/2019", "Trích lập, xử lý các khoản dự phòng (dự thảo)", 1, "watch", "Tài chính DN", "Dự thảo, chưa ban hành.", "", []],
+["C-070", "NĐ 132/2020/NĐ-CP", "Quản lý thuế DN có giao dịch liên kết", 1, "have", "Thuế", "Đã hết hiệu lực, giữ để tra cứu.", "", []],
+["C-071", "NĐ 20/2025/NĐ-CP", "Sửa NĐ 132/2020", 1, "have", "Thuế", "Đã hết hiệu lực, giữ để tra cứu.", "", []],
+["C-072", "TT 152/2025/TT-BTC", "Kế toán hộ kinh doanh, cá nhân kinh doanh", 1, "need", "Kế toán", "", "31/12/2025", []],
+["C-073", "TT 71/2024/TT-BTC", "Chế độ kế toán HTX, liên hiệp HTX", 2, "need", "Kế toán", "", "07/10/2024", []],
+["C-074", "TT 05/2019/TT-BTC", "Kế toán tổ chức tài chính vi mô", 3, "need", "Kế toán ngành", "", "25/01/2019", []],
+["C-075", "TT 101/2025/TT-BTC", "Nguyên tắc kế toán DN môi giới bảo hiểm", 2, "need", "Kế toán ngành", "", "", []],
+["C-076", "TT 232/2012/TT-BTC", "Kế toán DN bảo hiểm phi nhân thọ", 2, "need", "Kế toán ngành", "", "", []],
+["C-077", "TT 199/2014/TT-BTC", "Kế toán DN bảo hiểm nhân thọ", 2, "need", "Kế toán ngành", "", "", []],
+["C-078", "TT 210/2014/TT-BTC", "Kế toán công ty chứng khoán", 1, "need", "Kế toán ngành", "", "30/12/2014", []],
+["C-079", "TT 198/2012/TT-BTC", "Kế toán quỹ mở", 2, "need", "Kế toán ngành", "", "", []],
+["C-080", "TT 125/2011/TT-BTC", "Kế toán công ty quản lý quỹ", 2, "need", "Kế toán ngành", "", "", []],
+["C-081", "QĐ 479/2004/QĐ-NHNN", "Hệ thống tài khoản kế toán TCTD", 2, "need", "Kế toán ngân hàng", "", "", []],
+["C-082", "TT 10/2014/TT-NHNN", "Sửa hệ thống tài khoản TCTD", 2, "need", "Kế toán ngân hàng", "", "", []],
+["C-083", "TT 22/2017/TT-NHNN", "Sửa QĐ 479/2004, QĐ 16/2007", 2, "need", "Kế toán ngân hàng", "", "", []],
+["C-084", "QĐ 16/2007/QĐ-NHNN", "Chế độ BCTC TCTD", 2, "need", "Kế toán ngân hàng", "", "", []],
+["C-085", "TT 49/2014/TT-NHNN", "Sửa chế độ BCTC TCTD", 2, "need", "Kế toán ngân hàng", "", "", []],
+["C-086", "TT 108/2025/TT-BTC", "Lập BCTC hợp nhất của đơn vị kế toán HCSN", 2, "need", "HCSN", "", "14/11/2025", []],
+["C-087", "TT 77/2017/TT-BTC", "Chế độ kế toán NSNN và hoạt động nghiệp vụ Kho bạc", 3, "need", "Kế toán NSNN", "", "", []],
+["C-088", "TT 91/2017/TT-BTC", "Thi, cấp, quản lý chứng chỉ KTV, kế toán viên", 1, "need", "Hành nghề", "", "", []],
+["C-089", "TT 150/2012/TT-BTC", "Cập nhật kiến thức KTV", 1, "need", "Hành nghề", "", "", []],
+["C-090", "TT 56/2015/TT-BTC", "Sửa TT 150/2012", 1, "need", "Hành nghề", "", "", []],
+["C-091", "TT 292/2016/TT-BTC", "Cập nhật kiến thức kế toán viên hành nghề", 2, "need", "Hành nghề", "", "", []],
+["C-092", "TT 296/2016/TT-BTC", "Đăng ký hành nghề dịch vụ kế toán", 2, "need", "Hành nghề", "", "", []],
+["C-093", "TT 297/2016/TT-BTC", "Giấy chứng nhận đủ điều kiện kinh doanh dịch vụ kế toán", 2, "need", "Hành nghề", "", "", []],
+["C-094", "TT 23/2024/TT-BTC", "Sửa TT về quản lý, kiểm tra dịch vụ kế toán", 2, "need", "Hành nghề", "", "", []],
+["C-095", "TT 09/2021/TT-BTC", "Kiểm tra hoạt động dịch vụ kế toán", 2, "need", "Hành nghề", "", "", []],
+["C-096", "TT 39/2020/TT-BTC", "Chế độ báo cáo trong lĩnh vực kế toán, kiểm toán độc lập", 2, "need", "Hành nghề", "", "", []],
+["C-097", "TT 183/2013/TT-BTC", "Kiểm toán độc lập đơn vị có lợi ích công chúng", 1, "need", "Kiểm toán độc lập", "", "", []],
+["C-098", "TT 157/2014/TT-BTC", "Kiểm soát chất lượng dịch vụ kiểm toán", 1, "need", "Kiểm toán độc lập", "", "23/10/2014", []],
+["C-099", "NĐ 102/2021/NĐ-CP", "Sửa các NĐ xử phạt thuế, hóa đơn, hải quan, kế toán, kiểm toán độc lập", 1, "need", "Xử phạt", "", "", []],
+["C-100", "TT 118/2026/TT-BTC", "Đối tượng, phạm vi, thể thức áp dụng chuẩn mực quốc tế về kế toán (IFRS) tại Việt Nam", 1, "need", "Chuẩn mực kế toán", "", "18/08/2026", []],
+["C-101", "NĐ 141/2026/NĐ-CP", "Thuế hộ kinh doanh (ngưỡng 1 tỷ), miễn thuế TNDN DN doanh thu dưới 1 tỷ", 1, "have", "Thuế", "", "29/04/2026", []],
+["C-102", "NQ 43/2026/QH16", "Giảm 30% thuế TNDN, TNCN phải nộp (doanh thu ≤ 10 tỷ/năm) 2026–2027", 1, "have", "Thuế", "", "", []],
+["C-103", "QĐ 3177/QĐ-BTC", "Kế hoạch hành động Chiến lược kế toán – kiểm toán 2026–2030", 3, "need", "Định hướng", "", "30/10/2026", []],
+["C-104", "NĐ 441/2026/NĐ-CP", "Sửa NĐ 320/2025 hướng dẫn Luật Thuế TNDN", 3, "have", "Thuế", "", "14/12/2026", []],
+["C-105", "Luật 59/2020/QH14", "Luật Doanh nghiệp", 3, "need", "Doanh nghiệp", "", "", []],
+["C-106", "Luật 76/2025/QH15", "Sửa Luật Doanh nghiệp", 3, "need", "Doanh nghiệp", "", "", []],
+["C-107", "Luật 54/2019/QH14", "Luật Chứng khoán", 2, "need", "Chứng khoán", "", "", []],
+["C-108", "NĐ 155/2020/NĐ-CP", "Hướng dẫn Luật Chứng khoán (và sửa đổi)", 2, "need", "Chứng khoán", "", "", []],
+["C-109", "TT 96/2020/TT-BTC", "Công bố thông tin trên TTCK", 2, "need", "Chứng khoán", "", "", []],
+["C-110", "TT 68/2024/TT-BTC", "Sửa TT 96/2020", 2, "need", "Chứng khoán", "", "", []],
+["C-111", "Luật 81/2015/QH13", "Luật Kiểm toán nhà nước", 3, "need", "Kiểm toán nhà nước", "", "", []],
+["C-112", "Luật 55/2019/QH14", "Sửa Luật Kiểm toán nhà nước", 3, "need", "Kiểm toán nhà nước", "", "", []],
+["C-113", "Luật 14/2022/QH15", "Luật Phòng, chống rửa tiền", 3, "need", "PCRT", "", "", []],
+["C-114", "NĐ 19/2023/NĐ-CP", "Hướng dẫn Luật PCRT", 3, "need", "PCRT", "", "", []],
+["C-115", "Luật 41/2024/QH15", "Luật BHXH", 3, "need", "Lao động", "", "", []],
+["C-116", "Luật 45/2019/QH14", "Bộ luật Lao động", 3, "need", "Lao động", "", "", []],
+["C-117", "Luật 50/2024/QH15", "Luật Công đoàn", 3, "need", "Lao động", "", "", []],
+["C-118", "Luật 66/2025/QH15", "Luật Thuế TTĐB", 2, "have", "Thuế", "", "", []],
+["C-119", "Luật Thuế XNK (bản hiện hành)", "Luật Thuế xuất khẩu, nhập khẩu", 3, "watch", "Thuế", "Chưa xác định được số hiệu.", "", []],
+["C-120", "Luật Đầu tư sửa đổi 2026 (luatvietnam ghi 24/2026)", "Luật Đầu tư", 3, "watch", "Đầu tư", "Chưa xác định được số hiệu.", "", []],
+["C-121", "NĐ 398/2026/NĐ-CP", "Quy định chi tiết NQ 43/2026/QH16 về giảm 30% thuế TNCN, TNDN năm 2026, 2027", 1, "need", "Thuế", "", "29/10/2026", []],
+["C-122", "TT 05/2025/TT-BTC", "Sửa TT 202/2012, TT 203/2012, TT 157/2014 về kiểm toán độc lập", 1, "need", "Kiểm toán độc lập", "", "24/01/2025", []],
+["C-123", "TT 202/2012/TT-BTC", "Đăng ký, quản lý và công khai danh sách kiểm toán viên hành nghề kiểm toán", 1, "need", "Kiểm toán độc lập", "", "19/11/2012", []],
+["C-124", "TT 203/2012/TT-BTC", "Cấp, quản lý, sử dụng Giấy chứng nhận đủ điều kiện kinh doanh dịch vụ kiểm toán", 1, "need", "Kiểm toán độc lập", "", "", []],
+["C-125", "TT 334/2016/TT-BTC (thân Thông tư)", "Sửa đổi, thay thế Phụ lục 02 và 04 của TT 210/2014", 1, "need", "Kế toán ngành", "", "27/12/2016", []],
+["C-126", "Dự thảo TT thay TT 133/2016", "Chế độ kế toán DN nhỏ và vừa (dự thảo 2026)", 1, "watch", "Kế toán DN", "Dự thảo, chưa ban hành.", "", []],
+["C-127", "TT 70/2025/TT-NHNN", "Sửa các văn bản về kế toán do Thống đốc NHNN ban hành", 2, "need", "Kế toán ngân hàng", "", "31/12/2025", []],
+["C-128", "TT 27/2021/TT-NHNN", "Sửa hệ thống tài khoản kế toán (QĐ 479/2004) và chế độ BCTC (QĐ 16/2007) của TCTD", 2, "need", "Kế toán ngân hàng", "", "31/12/2021", []],
+["C-129", "NĐ 125/2020/NĐ-CP", "Xử phạt vi phạm hành chính về thuế, hóa đơn", 1, "need", "Xử phạt", "", "", []]
 ];
-const KEY="worktools_vanban_state_v1";
+const KEY="worktools_vanban_state_v2", OLDKEY="worktools_vanban_state_v1";
+const needed=items.filter(x=>x[4]==="need"), stored=items.filter(x=>x[4]==="have");
+const GROUPS=[["1","Ưu tiên 1 · Cần trước"],["2","Ưu tiên 2 · Bổ sung tiếp"],["3","Ưu tiên 3 · Tra cứu, tham khảo"],["have","Đã có trong kho"],["watch","Theo dõi · Chưa cần tải"]];
 let state=load();
-let group="all", mode="all";
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(state));document.getElementById("saveStatus").textContent="Đã lưu tự động trên thiết bị này."}
-function doneCount(){return items.filter(x=>state[x[0]]===true).length}
+let group="need", mode="all";
+function isObj(v){return v&&typeof v==="object"&&!Array.isArray(v)}
+function convert(v){const next={};for(const x of needed)if(v[x[0]]===true||x[8].some(k=>v[k]===true))next[x[0]]=true;return next}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(isObj(v))return v;const o=JSON.parse(localStorage.getItem(OLDKEY)||"null");return isObj(o)?convert(o):{}}catch{return {}}}
+function persist(){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{ok=false}document.getElementById("saveStatus").textContent=ok?"Đã lưu tự động trên thiết bị này.":"Trình duyệt không cho lưu. Hãy xuất bản sao lưu trước khi đóng trang."}
+function groupOf(x){return x[4]==="need"?String(x[3]):x[4]}
+function inView(x){return group==="need"?x[4]==="need":groupOf(x)===group}
 function render(){
- const done=doneCount(), pct=Math.round(done/items.length*100);
- document.getElementById("progressText").textContent=done+" / "+items.length+" · "+pct+"%";
+ const done=needed.filter(x=>state[x[0]]===true).length, total=needed.length+stored.length, pct=Math.round((stored.length+done)/total*100);
+ document.getElementById("needTotal").textContent=needed.length;
+ document.getElementById("progressText").textContent=(stored.length+done)+" / "+total+" · "+pct+"%";
  document.getElementById("progressFill").style.width=pct+"%";
- document.getElementById("remaining").textContent=done===items.length?"Đã đánh dấu hoàn tất toàn bộ danh sách.":"Còn "+(items.length-done)+" văn bản chưa đánh dấu hoàn tất";
+ document.getElementById("remaining").textContent=stored.length+" đã có trong kho · "+done+" anh đã tải, chờ nhập · "+(needed.length-done)+" chưa tải";
  const q=document.getElementById("search").value.trim().toLocaleLowerCase("vi");
- const filtered=items.filter(x=>(group==="all"||x[0][0]===group)&&(mode==="all"||state[x[0]]!==true)&&[x[0],x[1],x[2]].join(" ").toLocaleLowerCase("vi").includes(q));
+ const filtered=items.filter(x=>(q?true:inView(x))&&(mode==="all"||(x[4]==="need"&&state[x[0]]!==true))&&[x[0],x[1],x[2],x[5]].join(" ").toLocaleLowerCase("vi").includes(q));
  const root=document.getElementById("list");root.innerHTML="";
- for(const g of ["A","B"]){
-  const rows=filtered.filter(x=>x[0][0]===g);if(!rows.length)continue;
+ for(const [g,name] of GROUPS){
+  const rows=filtered.filter(x=>groupOf(x)===g);if(!rows.length)continue;
+  const need=rows[0][4]==="need";
   const section=document.createElement("section");section.className="group";
   const head=document.createElement("div");head.className="grouphead";
-  const h=document.createElement("h2");h.textContent=g==="A"?"A · Nhóm cần bổ sung trước":"B · Nhóm bổ sung sau";
-  const c=document.createElement("span");c.className="count";c.textContent=rows.filter(x=>state[x[0]]).length+" / "+rows.length+" đã xong";head.append(h,c);section.append(head);
+  const h=document.createElement("h2");h.textContent=name;
+  const c=document.createElement("span");c.className="count";c.textContent=need?rows.filter(x=>state[x[0]]).length+" / "+rows.length+" đã tải":rows.length+" mục";head.append(h,c);section.append(head);
   for(const x of rows){
-   const card=document.createElement("label");card.className="item"+(state[x[0]]?" done":"");
-   const cb=document.createElement("input");cb.type="checkbox";cb.checked=state[x[0]]===true;cb.setAttribute("aria-label","Đánh dấu "+x[0]+" đã tải");
-   cb.addEventListener("change",()=>{state[x[0]]=cb.checked;persist();render()});
+   const on=need&&state[x[0]]===true;
+   const card=document.createElement(need?"label":"div");card.className="item"+(on?" done":"");
+   let mark;
+   if(need){mark=document.createElement("input");mark.type="checkbox";mark.checked=on;mark.setAttribute("aria-label","Đánh dấu "+x[1]+" đã tải");
+    mark.addEventListener("change",()=>{state[x[0]]=mark.checked;persist();render()});
+   }else{mark=document.createElement("span");mark.className="dot";mark.setAttribute("aria-hidden","true");mark.textContent=x[4]==="have"?"✓":"·"}
    const body=document.createElement("div");body.className="itembody";
-   const title=document.createElement("div");title.className="itemtitle";title.textContent=x[0]+". "+x[1];
-   const tag=document.createElement("span");tag.className="tag "+x[3].toLowerCase();tag.textContent=x[3];title.append(tag);
+   const title=document.createElement("div");title.className="itemtitle";title.textContent=x[1];
+   if(!need){const tag=document.createElement("span");tag.className="tag "+x[4];tag.textContent=x[4]==="have"?"Đã có":"Theo dõi";title.append(tag)}
    const desc=document.createElement("div");desc.className="desc";desc.textContent=x[2];
-   body.append(title,desc);card.append(cb,body);section.append(card);
+   const meta=document.createElement("div");meta.className="desc";meta.textContent=[x[0],x[5],x[7]?"ban hành "+x[7]:""].filter(Boolean).join(" · ");
+   body.append(title,desc,meta);
+   if(x[6]){const n=document.createElement("div");n.className="desc warn";n.textContent=x[6];body.append(n)}
+   card.append(mark,body);section.append(card);
   }
   root.append(section);
  }
@@ -145,15 +273,15 @@ document.getElementById("showAll").addEventListener("click",()=>{mode="all";docu
 document.getElementById("showPending").addEventListener("click",()=>{mode="pending";document.getElementById("showPending").classList.add("primary");document.getElementById("showAll").classList.remove("primary");render()});
 document.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",()=>{group=b.dataset.group;document.querySelectorAll("[data-group]").forEach(x=>x.classList.toggle("active",x===b));render()}));
 document.getElementById("export").addEventListener("click",()=>{
- const payload={app:"WorkTools-TheoDoiVanBan",version:1,exportedAt:new Date().toISOString(),completed:state};
+ const payload={app:"WorkTools-TheoDoiVanBan",version:2,exportedAt:new Date().toISOString(),completed:state};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="WorkTools_sao_luu_van_ban.json";a.click();URL.revokeObjectURL(url);
  document.getElementById("saveStatus").textContent="Đã tạo tệp sao lưu. Hãy giữ tệp ở nơi an toàn.";
 });
 document.getElementById("importFile").addEventListener("change",async e=>{
  const file=e.target.files[0];if(!file)return;
- try{const data=JSON.parse(await file.text());const incoming=data.completed;if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))throw Error("invalid");
-  const next={};for(const x of items)if(incoming[x[0]]===true)next[x[0]]=true;
+ try{const data=JSON.parse(await file.text());const incoming=data.completed;if(!isObj(incoming))throw Error("invalid");
+  const next=convert(incoming);
   if(!confirm("Nhập bản sao lưu và thay thế trạng thái hiện tại?"))return;
   state=next;persist();render();document.getElementById("saveStatus").textContent="Đã khôi phục trạng thái từ bản sao lưu.";
  }catch{alert("Tệp sao lưu không đúng định dạng WorkTools.");}
